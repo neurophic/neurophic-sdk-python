@@ -5,8 +5,8 @@ from __future__ import annotations
 import pytest
 import respx
 
-from neurophic import InvalidResponseError, Neurophic
-from tests.helpers import MEMORY, json_response, last_request
+from neurophic import InvalidResponseError, Neurophic, NotFoundError
+from tests.helpers import MEMORY, envelope, json_response, last_request
 
 
 def test_lists_memories_by_query_string_with_defaults_omitted(api: respx.MockRouter, client: Neurophic) -> None:
@@ -87,6 +87,15 @@ def test_only_sends_restore_previous_when_true(api: respx.MockRouter, client: Ne
 
     assert route.calls[0].request.url.query == b"identifier=user-1&restorePrevious=true"
     assert route.calls[1].request.url.query == b"identifier=user-1"
+
+
+def test_raises_the_api_error_on_a_failed_delete(api: respx.MockRouter, client: Neurophic) -> None:
+    api.delete("/v1/memories/mem_9").mock(return_value=json_response(404, envelope("NOT_FOUND", "No such memory")))
+
+    with pytest.raises(NotFoundError) as raised:
+        client.memory.delete("mem_9", identifier="user-1")
+
+    assert raised.value.message == "No such memory"
 
 
 def test_fails_loudly_when_a_result_field_has_the_wrong_type(api: respx.MockRouter, client: Neurophic) -> None:

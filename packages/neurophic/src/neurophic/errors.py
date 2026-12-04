@@ -40,7 +40,7 @@ class ErrorCode(_StrEnum):
     TIMEOUT = "TIMEOUT"
     """The client stopped waiting; see `NeurophicTimeoutError`."""
     CONNECTION_ERROR = "CONNECTION_ERROR"
-    """The request never reached the API; see `NeurophicConnectionError`."""
+    """The request did not complete; see `NeurophicConnectionError`."""
     INVALID_RESPONSE = "INVALID_RESPONSE"
     """A success status with a body the client could not read; see `InvalidResponseError`."""
     UNKNOWN = "UNKNOWN"
@@ -62,8 +62,8 @@ class NeurophicError(Exception):
         message: The API's message.
         status_code: The HTTP status; 0 for timeouts and connection failures.
         code: The API error code, for example `INSUFFICIENT_CREDIT`, comparable to `ErrorCode`;
-            `UNKNOWN` when the body is not the standard envelope, for example a plain-text `413`
-            from the edge.
+            `UNKNOWN` when the body is not the standard envelope, for example a `413` from the
+            edge.
         details: The field-level problems on a `VALIDATION_ERROR`.
         body: The decoded response body, for anything not modelled above.
         retry_after: Seconds to wait, from the `Retry-After` header when the API sent one.
@@ -146,13 +146,17 @@ class NeurophicTimeoutError(NeurophicError):
 
     def __init__(self, timeout: httpx.Timeout) -> None:
         phases = {timeout.connect, timeout.read, timeout.write, timeout.pool}
-        after = f" after {phases.pop():g} seconds" if len(phases) == 1 and None not in phases else ""
+        seconds = phases.pop() if len(phases) == 1 else None
+        after = f" after {seconds:g} second{'' if seconds == 1 else 's'}" if seconds is not None else ""
         super().__init__(f"Request timed out{after}.", status_code=0, code="TIMEOUT")
         self.timeout = timeout
 
 
 class NeurophicConnectionError(NeurophicError):
-    """The request never reached the API. The underlying httpx error is `__cause__`."""
+    """The request did not complete: the API could not be reached, or the reply could not be read.
+
+    The API may still have handled the request. The underlying httpx error is `__cause__`.
+    """
 
     def __init__(self) -> None:
         super().__init__("Failed to connect to the Neurophic API.", status_code=0, code="CONNECTION_ERROR")
@@ -221,8 +225,14 @@ def _class_for(status_code: int) -> type[NeurophicError]:
 
 
 def _envelope(decoded: Any) -> tuple[str, str, list[ValidationDetail]] | None:
-    """The message, code and details of the API's error envelope, or None when the body is not one."""
+    """The message, code and details of an error body, or None when the body is not one.
+
+    The API sends `{"error": {"code", "message", "details"}}`; the edge in front of it sends
+    `{"error": "text"}` for an oversized body.
+    """
     error = decoded.get("error") if isinstance(decoded, dict) else None
+    if isinstance(error, str):
+        return error, "UNKNOWN", []
     if not isinstance(error, dict):
         return None
     message, code = error.get("message"), error.get("code")

@@ -172,7 +172,10 @@ def test_reads_retry_after_as_an_http_date(api: respx.MockRouter, client: Neurop
         client.context("user-1", "query")
 
     assert raised.value.retry_after is not None
-    assert raised.value.retry_after == 0 if header.startswith("Wed") else raised.value.retry_after > 0
+    if header.startswith("Wed"):
+        assert raised.value.retry_after == 0
+    else:
+        assert raised.value.retry_after > 0
 
 
 @pytest.mark.parametrize("header", ["nan", "inf", "-5", "soon", "1.5", "²"])
@@ -232,6 +235,18 @@ def test_raises_on_an_empty_success_body(api: respx.MockRouter, client: Neurophi
     assert raised.value.body is None
 
 
+def test_reads_the_edge_error_shape_for_an_oversized_body(api: respx.MockRouter, client: Neurophic) -> None:
+    api.post("/v1/ingest").mock(return_value=json_response(413, {"error": "Request entity too large"}))
+
+    with pytest.raises(NeurophicError) as raised:
+        client.ingest("user-1", "x" * 10)
+
+    assert type(raised.value) is NeurophicError
+    assert (raised.value.status_code, raised.value.code) == (413, "UNKNOWN")
+    assert raised.value.message == "Request entity too large"
+    assert raised.value.body == {"error": "Request entity too large"}
+
+
 def test_degrades_gracefully_on_non_json_error_bodies(api: respx.MockRouter, client: Neurophic) -> None:
     api.post("/v1/context").mock(return_value=httpx.Response(403, text="<html>403 Forbidden</html>"))
 
@@ -265,6 +280,15 @@ def test_maps_timeouts_to_a_timeout_error(api: respx.MockRouter) -> None:
     assert isinstance(raised.value.__cause__, httpx.ReadTimeout)
 
 
+def test_says_second_not_seconds_for_one(api: respx.MockRouter) -> None:
+    api.post("/v1/context").mock(side_effect=httpx.ReadTimeout("timed out"))
+
+    with Neurophic(api_key="nph_test", timeout=1) as client, pytest.raises(NeurophicTimeoutError) as raised:
+        client.context("user-1", "query")
+
+    assert raised.value.message == "Request timed out after 1 second."
+
+
 def test_describes_an_uneven_timeout_without_a_number(api: respx.MockRouter) -> None:
     api.post("/v1/context").mock(side_effect=httpx.ConnectTimeout("timed out"))
 
@@ -286,6 +310,25 @@ def test_maps_other_network_failures_to_a_connection_error(api: respx.MockRouter
 
     assert (raised.value.status_code, raised.value.code) == (0, ErrorCode.CONNECTION_ERROR)
     assert isinstance(raised.value.__cause__, httpx.ConnectError)
+
+
+def test_a_reply_that_breaks_off_is_a_connection_error(api: respx.MockRouter, client: Neurophic) -> None:
+    api.post("/v1/context").mock(side_effect=httpx.ReadError("connection reset while reading"))
+
+    with pytest.raises(NeurophicConnectionError) as raised:
+        client.context("user-1", "query")
+
+    assert isinstance(raised.value.__cause__, httpx.ReadError)
+
+
+def test_lets_an_error_from_the_users_own_response_hook_through(api: respx.MockRouter) -> None:
+    api.post("/v1/context").mock(return_value=json_response(401, envelope("UNAUTHORIZED")))
+    http = httpx.Client(event_hooks={"response": [lambda response: response.raise_for_status()]})
+
+    with Neurophic(api_key="nph_test", http_client=http) as client, pytest.raises(httpx.HTTPStatusError):
+        client.context("user-1", "query")
+
+    http.close()
 
 
 def test_every_error_is_a_neurophic_error(api: respx.MockRouter, client: Neurophic) -> None:

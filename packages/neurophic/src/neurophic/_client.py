@@ -67,7 +67,7 @@ class Neurophic:
     Raises:
         ValueError: When no API key is given and `NEUROPHIC_API_KEY` is not set.
 
-    Use it as an context manager, or call `close()`, to release the connection pool.
+    Use it as a context manager, or call `close()`, to release the connection pool.
     """
 
     memory: MemoryResource
@@ -273,7 +273,7 @@ class Neurophic:
             )
         except httpx.TimeoutException as error:
             raise NeurophicTimeoutError(self._timeout) from error
-        except httpx.HTTPError as error:
+        except httpx.RequestError as error:
             raise NeurophicConnectionError() from error
 
 
@@ -298,6 +298,10 @@ class MemoryResource:
 
     def get(self, memory_id: str, *, identifier: str) -> MemorySummary:
         """One record by id: an observation, a memory, a decayed or superseded version, or a source turn.
+
+        Args:
+            memory_id: The memory to fetch.
+            identifier: Your end-user id.
 
         Raises:
             ValueError: When `memory_id` is empty.
@@ -547,7 +551,7 @@ class AsyncNeurophic:
             )
         except httpx.TimeoutException as error:
             raise NeurophicTimeoutError(self._timeout) from error
-        except httpx.HTTPError as error:
+        except httpx.RequestError as error:
             raise NeurophicConnectionError() from error
 
 
@@ -572,6 +576,10 @@ class AsyncMemoryResource:
 
     async def get(self, memory_id: str, *, identifier: str) -> MemorySummary:
         """One record by id: an observation, a memory, a decayed or superseded version, or a source turn.
+
+        Args:
+            memory_id: The memory to fetch.
+            identifier: Your end-user id.
 
         Raises:
             ValueError: When `memory_id` is empty.

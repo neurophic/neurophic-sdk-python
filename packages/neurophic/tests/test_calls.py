@@ -226,6 +226,15 @@ def test_fails_loudly_when_markdown_was_asked_for_but_json_came_back(api: respx.
     assert raised.value.message.startswith("Unexpected response from the API: result: ")
 
 
+def test_fails_loudly_when_json_was_asked_for_but_markdown_came_back(api: respx.MockRouter, client: Neurophic) -> None:
+    api.post("/v1/retrieve").mock(return_value=json_response(200, {"result": "## Memories"}))
+
+    with pytest.raises(InvalidResponseError) as raised:
+        client.retrieve("user-1", "coffee", format="json")
+
+    assert raised.value.message.startswith("Unexpected response from the API: result: ")
+
+
 def test_rejects_a_format_that_is_neither_markdown_nor_json(api: respx.MockRouter, client: Neurophic) -> None:
     route = api.post("/v1/retrieve").mock(return_value=json_response(200, {"result": "## Memories"}))
 
