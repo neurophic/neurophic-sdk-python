@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "neurophic"
+dynamic = ["version"]
+description = "Python client for the Neurophic memory API"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Neurophic", email = "info@neurophic.ai" }]
+keywords = ["neurophic", "memory", "ai", "agents", "sdk"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = [
+  "httpx>=0.27,<1",
+  "pydantic>=2.11,<3",
+]
+
+[project.urls]
+Homepage = "https://neurophic.ai"
+Documentation = "https://neurophic.ai/docs/sdk/python"
+Repository = "https://github.com/neurophic/neurophic-sdk-python"
+Changelog = "https://github.com/neurophic/neurophic-sdk-python/blob/main/packages/neurophic/CHANGELOG.md"
+Issues = "https://github.com/neurophic/neurophic-sdk-python/issues"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.15",
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "respx>=0.22",
+  "ruff>=0.8",
+]
+
+[tool.hatch.version]
+path = "src/neurophic/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/neurophic", "tests", "CHANGELOG.md", "LICENSE", "README.md", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/neurophic"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]

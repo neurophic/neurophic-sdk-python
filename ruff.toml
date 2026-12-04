@@ -1,0 +1,11 @@
+# Shared style for every package in the repository. Each package keeps its own mypy and pytest config.
+line-length = 120
+target-version = "py310"
+# README code samples keep their aligned comments
+extend-exclude = ["*.md"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[lint.isort]
+known-first-party = ["neurophic", "tests"]
