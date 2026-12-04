@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [neurophic]
+        python: ['3.10', '3.11', '3.12', '3.13', '3.14']
+    name: ${{ matrix.package }} (Python ${{ matrix.python }})
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+
+      # --locked fails the build when the package's uv.lock no longer matches its pyproject.toml
+      - run: uv sync --locked
+
+      - run: uv run mypy
+
+      - run: uv run pytest
+
+  lint:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [neurophic]
+    name: Lint ${{ matrix.package }}
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - run: uv sync --locked
+
+      - run: uv run ruff check . && uv run ruff format --check .
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [neurophic]
+    name: Build ${{ matrix.package }}
+    defaults:
+      run:
+        working-directory: packages/${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - run: uv build
+
+      - run: uvx twine check dist/*

@@ -1,0 +1,58 @@
+name: Publish
+
+# Publishes one package to PyPI with trusted publishing when a GitHub release is published
+# from a tag named <package>-v<version>, for example neurophic-v0.1.0. No token is stored:
+# PyPI trusts this workflow in this repository, and the project on PyPI must list it under
+# Publishing before the first release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      # the tag names the package folder and the version it must carry
+      - id: tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          package="${TAG%-v*}"
+          version="${TAG##*-v}"
+          [[ "$package" != "$TAG" && "$package" =~ ^[a-z0-9-]+$ && "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([a-z0-9.]*)?$ ]] || { echo "tag $TAG is not <package>-v<version>"; exit 1; }
+          [[ -d "packages/$package" ]] || { echo "no package folder for tag $TAG"; exit 1; }
+          echo "package=$package" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - run: uv sync --locked
+        working-directory: packages/${{ steps.tag.outputs.package }}
+
+      # a missed version bump cannot publish: the installed package must report the tagged version
+      - env:
+          PACKAGE: ${{ steps.tag.outputs.package }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          installed="$(uv run --no-sync python -c 'import os; from importlib.metadata import version; print(version(os.environ["PACKAGE"]))')"
+          [[ "$installed" == "$VERSION" ]] || { echo "tag says $VERSION but the package is $installed"; exit 1; }
+        working-directory: packages/${{ steps.tag.outputs.package }}
+
+      - run: uv run pytest
+        working-directory: packages/${{ steps.tag.outputs.package }}
+
+      - run: uv build
+        working-directory: packages/${{ steps.tag.outputs.package }}
+
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: packages/${{ steps.tag.outputs.package }}/dist/
