@@ -75,8 +75,6 @@ print(results.sources)       # the original turns, each once
 
 Every date argument (`occurred_at`, `since`, `until`, `reference_date`) takes an ISO 8601 string, a `date` or a `datetime`. A naive `datetime` is sent as UTC, and times are sent to the millisecond. `MemoryRole` and `RerankMode` enums are available wherever a plain string is accepted.
 
-Every result is a [pydantic](https://docs.pydantic.dev) model: `results.model_dump()` gives a dict and `results.model_dump_json()` JSON.
-
 ### Async
 
 `AsyncNeurophic` has the same calls, awaited.
