@@ -8,4 +8,4 @@ extend-exclude = ["*.md"]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 
 [lint.isort]
-known-first-party = ["neurophic", "tests"]
+known-first-party = ["neurophic", "neurophic_openai_agents", "tests"]

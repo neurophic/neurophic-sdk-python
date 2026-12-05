@@ -50,7 +50,7 @@ jobs:
       - run: uv run pytest
         working-directory: packages/${{ steps.tag.outputs.package }}
 
-      - run: uv build
+      - run: uv build --no-sources
         working-directory: packages/${{ steps.tag.outputs.package }}
 
       - uses: pypa/gh-action-pypi-publish@release/v1

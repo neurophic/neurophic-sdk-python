@@ -5,6 +5,7 @@ Official Python packages for the [Neurophic](https://neurophic.ai) memory API. E
 | Package | PyPI | Documentation |
 |---|---|---|
 | [`neurophic`](packages/neurophic) | [`neurophic`](https://pypi.org/project/neurophic/) | [neurophic.ai/docs/sdk/python](https://neurophic.ai/docs/sdk/python) |
+| [`neurophic-openai-agents`](packages/neurophic-openai-agents) | [`neurophic-openai-agents`](https://pypi.org/project/neurophic-openai-agents/) | [neurophic.ai/docs/integrations/openai-agents](https://neurophic.ai/docs/integrations/openai-agents) |
 
 ## Installation
 

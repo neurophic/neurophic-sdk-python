@@ -11,4 +11,4 @@ The first release: a typed client for every endpoint of the Neurophic memory API
 - `client.memory.list()`, `get()` and `delete()`, with `restore_previous` on delete.
 - `MemoryRole` and `RerankMode` enums, with plain strings accepted too; dates as ISO 8601 strings, `date` or `datetime`.
 - `NeurophicError` with the API's `status_code` and `code`, raised as a subclass per status such as `AuthenticationError` and `NotFoundError`; `NeurophicTimeoutError` and `NeurophicConnectionError` for transport failures.
-- Python 3.10 or later, on httpx and pydantic.
+- Python 3.10 or later.

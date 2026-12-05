@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [neurophic]
+        package: [neurophic, neurophic-openai-agents]
         python: ['3.10', '3.11', '3.12', '3.13', '3.14']
     name: ${{ matrix.package }} (Python ${{ matrix.python }})
     defaults:
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        package: [neurophic]
+        package: [neurophic, neurophic-openai-agents]
     name: Lint ${{ matrix.package }}
     defaults:
       run:
@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        package: [neurophic]
+        package: [neurophic, neurophic-openai-agents]
     name: Build ${{ matrix.package }}
     defaults:
       run:
@@ -70,6 +70,6 @@ jobs:
 
       - uses: astral-sh/setup-uv@v6
 
-      - run: uv build
+      - run: uv build --no-sources
 
       - run: uvx twine check dist/*
